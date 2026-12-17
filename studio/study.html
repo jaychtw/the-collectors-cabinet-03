@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Collector’s Cabinet III · Finder study</title>
+<style>
+*{box-sizing:border-box}body{background:#141716;color:#f3eee4;margin:0;font:14px system-ui,sans-serif;--line:#ffffff24;--gold:#f4c48e}
+button,select,a{font:inherit;border:1px solid var(--line);background:#242825;color:inherit;border-radius:6px;padding:9px 13px;cursor:pointer;white-space:nowrap;text-decoration:none;touch-action:manipulation}
+button:hover,select:hover{border-color:#eac49590}button[aria-pressed=true],.primary{background:var(--gold);color:#231907}button:disabled{opacity:.4}header,footer,.bar,.settings,aside{display:flex;align-items:center;justify-content:space-between;gap:9px}main{height:100dvh;min-height:560px;display:flex;flex-direction:column}
+header{padding:15px 3vw;border-bottom:1px solid var(--line)}h1{font:23px Georgia,serif;letter-spacing:-.7px;margin:0}small{display:block;font:10px system-ui;letter-spacing:2px;color:var(--gold);margin-bottom:5px;text-transform:uppercase}
+section{flex:1;position:relative;min-height:0;background:radial-gradient(ellipse at center,#232827,#070908 80%)}canvas{width:100%;height:100%;touch-action:none;cursor:grab;position:absolute;inset:0}canvas:active{cursor:grabbing}
+.bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);gap:4px}#fmeta{position:absolute;bottom:6px;left:4%;right:4%;height:36px;color:var(--gold);font:13px ui-monospace,monospace;pointer-events:none}aside button{pointer-events:auto}
+footer{padding:14px 3%;border-top:1px solid var(--line);background:#1a1e1c}.settings{flex:1;max-width:880px;gap:2vw}label{display:block;flex:1;min-width:0;font-size:12px;color:#b5bbb4}b{font-weight:500;color:#fff;display:block;font:19px Georgia,serif;margin-top:3px}input{width:100%;margin:8px 0 0;accent-color:var(--gold);cursor:ew-resize;touch-action:none}
+nav{display:flex;align-items:center;gap:7px}footer button{height:48px}
+#toast{position:absolute;bottom:53px;left:50%;transform:translateX(-50%);background:#0e1514e8;border-radius:6px;padding:9px 16px;width:max-content;max-width:90vw;pointer-events:none}#toast:empty{display:none}
+dialog{background:#232724;color:inherit;border:1px solid var(--line);border-radius:12px;width:min(95vw,760px);padding:20px}dialog::backdrop{background:#000c}dialog img{width:100%;object-fit:contain;max-height:60vh}dialog nav{justify-content:space-between;flex-wrap:wrap}dialog p{line-height:1.65}
+[hidden]{display:none!important}
+@media(max-width:930px){footer{flex-direction:column}.settings,footer nav{width:100%}footer nav button{flex:1;height:38px}button,select,a{font-size:12px;padding:8px}h1{font-size:19px}#fmeta{font-size:11px}}
+@media(max-width:670px){header{flex-direction:column;padding:9px}h1{font-size:17px}small{font-size:9px;display:inline;margin-right:10px}header nav{gap:4px}select{max-width:39vw}button,select,a{font-size:11px;padding:8px 5px}header nav{max-width:100%}#body{max-width:30vw;min-width:0}#lens{max-width:18vw}.bar{width:100%;justify-content:center}#fmeta{left:3%;right:3%}#fmeta span{font-size:10px}b{font-size:16px}footer{padding:9px 3%}}
+@media(max-height:520px){main{min-height:370px}header,footer{padding:4px 2%;flex-direction:row}footer nav{width:auto}header small{display:none}button,select,a{font-size:10px;padding:4px}h1{font-size:13px}#fmeta{bottom:1px;height:27px}.bar{top:3px}b{font-size:13px}}
+</style>
+<main><header><h1><small>Vol. III · Finder study</small>The Collector’s Cabinet</h1><nav><select aria-label="Camera" id="body"></select><select aria-label="Lens" id="lens"></select><button id="assist"></button><button id="audio" aria-label="Sound"></button><button id="language"></button><button id="help">?</button></nav></header>
+<section><canvas id="optic" aria-label="Dadaocheng"></canvas><div class="bar"><button id="optical"></button><button id="live"></button><button id="stop"></button></div><aside id="fmeta"><span></span><button id="center"></button></aside><div id="toast" role="status"></div></section>
+<footer><div class="settings"></div><nav><button id="wind"></button><button class="primary" id="release"></button><button id="review"></button></nav></footer></main>
+<dialog><div id="display"></div><nav><button id="prev">←</button><button id="next">→</button><a id="save"></a><button id="close">✕</button></nav></dialog>
+<script>
+const $=q=>document.querySelector(q),clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),source=new Image()
+const models=['Nikon FM2','Canon Pellix','Leica M3','Rolleiflex 2.8F','Hasselblad 500C/M'].map((name,i)=>({name,
+ lenses:[[50,35,105],[50,35,100],[50,90,135],[80],[80,50,150]][i],apertures:[...i<3?[i===2?2:1.8]:[],2.8,4,5.6,8,11,16,...i>=3||i===0?[22]:[]],
+ speeds:[1,2,4,8,15,30,60,125,250,500,1000,2000,4000].slice(0,i>=3?10:i===0?13:11)}))
+const states=models.map(m=>({focus:625,aperture:m.apertures.indexOf(4),iso:4,speed:7,lens:0,aimX:0,aimY:0,preview:false,wind:false}))
+let idx=0,model=models[0],state=states[0],authentic=true,zh=navigator.language.startsWith('zh'),assist=false,shots=[],render,frame=0,timer,selected=0,ac
+const tr=(e,t)=>zh?t:e,ap=()=>model.apertures[state.aperture],focal=()=>model.lenses[state.lens],speed=()=>model.speeds[state.speed],isoVal=()=>25*2**state.iso,dist=()=>state.focus<10?'∞':+(500/state.focus).toFixed(2)+' m'
+/*OPTICS*/
+const text=(sel,v)=>$(sel).textContent=v
+const draw=()=>{if(!frame&&render)frame=requestAnimationFrame(()=>{frame=0;render()})}
+let muted=false
+function sound(type){
+ if(muted)return
+ try{
+ ac??=new AudioContext();if(ac.state==='suspended')ac.resume()
+ const strike=(delay,f,q)=>{let n=ac.createBuffer(1,Math.ceil(ac.sampleRate*.085),ac.sampleRate),a=n.getChannelData(0)
+ for(let i=0;i<a.length;i++){let t=i/ac.sampleRate;a[i]=q*Math.exp(-t*76)*(Math.random()-.5+.49*Math.sin(6.28*t*f*[1,.84,1.35,.92,.63][idx]))}
+ let s=ac.createBufferSource();s.buffer=n;s.connect(ac.destination);s.start(ac.currentTime+delay)}
+ if(type==='wind'){for(let j=0;j<8;j++)strike(j*.029,610+j*24,.12)}
+ else if(type==='shutter'){strike(0,300,.38);strike(.06+1/speed(),512,.32)}
+ else if(type==='focus')strike(0,100,.022);else strike(0,1260,.08)
+ }catch{}
+}
+function say(s){clearTimeout(timer);text('#toast',s);timer=setTimeout(()=>text('#toast',''),2200)}
+function update(){
+ for(let [k,v] of Object.entries({focus:dist(),aperture:'ƒ/'+ap(),speed:speed()===1?'1″':'1/'+speed(),iso:isoVal()}))text('#v'+k,v)
+ text('#wind',state.wind?tr('Ready','已過片'):tr('Advance','過片'));text('#review',tr('Review','相簿')+' '+shots.length)
+ $('#optical').setAttribute('aria-pressed',authentic);$('#live').setAttribute('aria-pressed',!authentic)
+ $('#stop').hidden=!authentic||idx===2||idx===3;$('#stop').setAttribute('aria-pressed',state.preview)
+ text('#assist',assist?tr('Auto wind','自動過片'):tr('Manual','手動過片'))
+ draw()
+}
+function layout(){
+ document.documentElement.lang=zh?'zh-Hant':'en'
+ $('h1').innerHTML=tr('<small>Vol. III · Finder study</small>The Collector’s Cabinet','<small>第三輯 · 觀景窗習作</small>藏家的珍藏櫃')
+ text('#audio',muted?tr('Muted','靜音'):tr('Sound','音效'));text('#language',tr('繁','EN'));text('#optical',tr('Optical','光學觀景'));text('#live',tr('Live preview','即時預覽'));text('#stop',tr('Stop down','縮光圈'));text('#center',tr('Recenter','置中'));text('#release',tr('Shutter','快門'));text('#save',tr('Save JPEG','儲存照片'))
+ $('#lens').replaceChildren(...model.lenses.map((v,i)=>new Option(v+' mm',i)));$('#lens').value=state.lens;$('#lens').disabled=idx===3
+ $('.settings').replaceChildren()
+ for(let [key,title,max] of [['focus',tr('Focus','對焦'),1000],['aperture',tr('Aperture','光圈'),model.apertures.length-1],['speed',tr('Shutter speed','快門速度'),model.speeds.length-1],['iso','ISO',7]]){
+  let el=document.createElement('label')
+  el.innerHTML=title+'<b id="v'+key+'"></b><input aria-label="'+title+'" type="range" min="0" max="'+max+'" value="'+state[key]+'">'
+  el.lastChild.oninput=e=>{state[key]=+e.target.value;sound(key==='focus'?'focus':'tick');update()}
+  $('.settings').append(el)
+ }
+ update()
+}
+function wind(){if(!state.wind){state.wind=true;sound('wind');update()}}
+function shoot(){
+ if(!render)return
+ if(!state.wind&&!assist)return say(tr('Advance the film first · W','請先過片 · W'))
+ sound('shutter')
+ shots.push({url:render(true),description:[model.name,focal()+' mm','ƒ/'+ap(),dist(),speed()===1?'1 s':'1/'+speed()+' s','ISO '+isoVal()].join(' · ')})
+ state.wind=assist
+ if(idx!==1)$('#optic').animate([{opacity:.05},{opacity:1}],{duration:250})
+ update();say(tr('Saved to Review','已加入相簿')+' · '+shots.length)
+}
+function review(i){
+ if(!shots.length)return say(tr('Take a photograph first.','請先拍照。'))
+ selected=(i+shots.length)%shots.length;let s=shots[selected]
+ $('#display').innerHTML='<img alt="Dadaocheng" src="'+s.url+'"><p>'+(selected+1)+' / '+shots.length+'　'+s.description+'</p>'
+ $('#save').href=s.url;$('#save').download='Dadaocheng-'+(selected+1)+'.jpg'
+ $('#prev').hidden=$('#next').hidden=shots.length===1;$('#save').hidden=false
+ if(!$('dialog').open)$('dialog').showModal()
+}
+$('#help').onclick=()=>{
+ $('#display').innerHTML=tr('<h2>Dadaocheng · Finder study</h2><p>Drag to compose. Focus on the clock at 0.8 m, the poppies at 1.5 m or the street at 12 m. In Live preview, compensate for a smaller aperture with a slower shutter speed.</p><p>Try the split image on the FM2, the Leica rangefinder patch, or the reversed waist-level view on the Rolleiflex. This optical study uses one photograph with approximate depth layers. Camera bodies and film backs belong to the full Blender edition.</p><p>W advances the film. Space takes a photograph. Save your pictures before closing the tab.</p>','<h2>大稻埕 · 觀景窗習作</h2><p>拖曳構圖，試著對焦在時鐘（0.8 公尺）、罌粟花（1.5 公尺）與街道（12 公尺）。即時預覽時，縮小光圈可搭配較慢的快門速度。</p><p>試試 FM2 的裂像對焦、徠卡的疊影對焦與祿來的左右反轉腰平觀景窗。此習作以單張照片分層模擬景深，完整的 Blender 版本另含機身與片匣。</p><p>按 W 過片，空白鍵拍攝。關閉分頁前請下載要保留的照片。</p>')
+ $('#prev').hidden=$('#next').hidden=$('#save').hidden=true;$('dialog').showModal()
+}
+$('#body').replaceChildren(...models.map((m,i)=>new Option(m.name,i)))
+$('#body').onchange=e=>{idx=+e.target.value;state=states[idx];model=models[idx];say('');layout()}
+$('#lens').onchange=e=>{state.lens=+e.target.value;sound('tick');update()}
+$('#center').onclick=()=>{state.aimX=state.aimY=0;draw()}
+$('#optical').onclick=()=>{authentic=true;update()};$('#live').onclick=()=>{authentic=false;update()}
+$('#stop').onclick=()=>{state.preview=!state.preview;sound('tick');update()}
+$('#assist').onclick=()=>{assist=!assist;if(assist)wind();update()}
+$('#wind').onclick=wind;$('#release').onclick=shoot;$('#review').onclick=()=>review(shots.length-1)
+$('#language').onclick=()=>{zh=!zh;say('');layout()}
+$('#audio').onclick=()=>{muted=!muted;layout();sound('click')}
+$('#close').onclick=()=>$('dialog').close();$('#prev').onclick=()=>review(selected-1);$('#next').onclick=()=>review(selected+1)
+let drag
+$('#optic').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,state.aimX,state.aimY]}
+$('#optic').onpointermove=e=>{
+ if(!drag)return
+ let k=.72*(idx>=3?80:50)/focal()/Math.max(100,e.target.clientHeight-96)
+ state.aimX=clamp(drag[2]+(drag[0]-e.clientX)*k*(idx>=3&&authentic?-1:1)*2/3,-.42,.42)
+ state.aimY=clamp(drag[3]+(e.clientY-drag[1])*k,-.42,.42);draw()
+}
+$('#optic').onlostpointercapture=()=>drag=null
+window.addEventListener('keydown',e=>{
+ if($('dialog').open||e.repeat||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT')return
+ if(e.key.toLowerCase()==='w')wind()
+ if(e.code==='Space'){e.preventDefault();shoot()}
+})
+source.onload=()=>{render=createOptics(source);layout();new ResizeObserver(draw).observe($('#optic'))}
+source.src='data:image/webp;base64,STILL_WEBP'
+</script></html>

@@ -52,8 +52,8 @@ The FM2 has a hand-drawn outlined model badge on the viewer’s left, an upright
 
 ### Nikon FM2 film advance
 
-![Installed advance lever](studio/FM2-lever.jpg)
+![Installed advance lever](studio/FM2-stand-off.jpg)
 
-Select Top and drag the curved black grip, click it, or press W. The first pull moves through the 30° stand-off and winds through another 135°. The lever springs back to the stand-off after winding. Opening the back parks it. Drag distance drives the stroke, with assisted completion after a quarter pull.
+Select Top and drag the curved black grip, click it, or press W. A short pull sets the lever at 30° without advancing film. A full stroke winds through another 135°. The lever springs back to the stand-off after winding. Opening the back parks it. Drag distance drives the stroke, with assisted completion after a quarter pull.
 
 In Blender, inspect the Nikon FM2 collection under wind. Frames 1, 7, 24 and 34 show the parked, stand-off, extended and returned positions. Isolate the forged shoulder, swept thumb rest and moulded inset to inspect the recessed mounting face. The lever profile is estimated from photographs.

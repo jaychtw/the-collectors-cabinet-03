@@ -51,16 +51,36 @@ bore(0,0,47.45,7.81,2.35)
 bore(0,0,46,2.6,5)
 for du in [-2.92,2.92]:
  for dv in [-2.92,2.92]:bore(du,dv,46,.93,5)
-forged('FM2 • swept thumb rest',trace((15.61,5.85),
- ((26,2.28),(36.4,-4.12),(41.2,-10.85)),
- ((42.52,-12.7),(41.65,-15.38),(40.15,-15.72)),
- ((38.46,-16.08),(34.9,-14.72),(32.15,-13.57)),
- ((26.6,-8.7),(21.8,-5.46),(15.61,-3.05))),-1.84,1.4,E,.34)
-forged('FM2 • moulded inset',trace((16.01,5.14),
- ((24.9,1.97),(32.34,-2.84),(36.8,-7.02)),
- ((38.22,-8.36),(36.4,-11.31),(34.45,-12.65)),
- ((33.82,-13.12),(33.1,-13.04),(32.48,-12.46)),
- ((26.41,-7.33),(20.14,-3.96),(16.02,-2.51))),1.30,1.78,G,.15)
+# Injection-moulded shell. Broaden the heel and deepen its underside toward
+# the tip. Keep the upper face planar so the inset seats all along the arc.
+colors=json.loads(sc['palette'])
+for name,color,metal,rough in [('FM2 resin','10121a',.09,.31),('FM2 thumb pad','141720',.03,.43),('FM2 seam','050608',0,.64)]:
+ ns['mat'](name,color,metal,rough)
+ colors[name]=ns['pal'][name]
+sc['palette']=json.dumps(colors)
+shell=forged('FM2 • swept thumb rest',trace((15.61,5.85),
+ ((24.1,2.86),(34.7,-3.30),(41.86,-11.45)),
+ ((43.14,-12.92),(42.45,-15.28),(40.95,-15.94)),
+ ((39.98,-16.37),(36.3,-15.09),(32.98,-14.00)),
+ ((32.40,-13.81),(32.19,-13.62),(31.84,-13.26)),
+ ((26.74,-8.57),(20.56,-4.93),(15.61,-3.05))),-1.71,1.35,'FM2 resin',.35)
+for v in shell.data.vertices:
+ u=v.co.x*cos(rad(52))+v.co.y*sin(rad(52))
+ t=min(1,max(0,(u-23)/18))
+ if v.co.z<0:v.co.z-=1.52*t*t*(3-2*t)
+shell.data.update()
+# Dark reveal and a separate softly rolled contact surface with a short
+# diagonal end, leaving the rounded end of the shell exposed.
+forged('FM2 • recessed border',trace((15.82,5.44),
+ ((23.78,2.43),(32.4,-2.51),(37.53,-7.44)),
+ ((38.6,-8.47),(36.55,-11.18),(34.97,-12.88)),
+ ((34.40,-13.48),(33.28,-13.69),(32.32,-12.78)),
+ ((26.79,-7.70),(20.6,-4.32),(15.82,-2.68))),1.24,1.46,'FM2 seam',.08)
+forged('FM2 • moulded inset',trace((15.99,5.18),
+ ((23.68,2.19),(32.26,-2.7),(37.29,-7.57)),
+ ((38.18,-8.43),(36.37,-11.06),(34.75,-12.67)),
+ ((34.10,-13.32),(33.21,-13.29),(32.49,-12.58)),
+ ((26.88,-7.42),(20.68,-4.11),(15.99,-2.41))),1.32,1.79,'FM2 thumb pad',.21)
 def hub(name,z,r,h,m,**kw):
  o=cyl(x0,y0,z,r,h,m,'wind',n=96,**kw);o.name='FM2 • '+name
 hub('clutch',43.68,8.15,2.98,D)

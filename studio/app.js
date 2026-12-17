@@ -477,7 +477,12 @@ function up(e){
  if(e.pointerId!==p.id)return
  pointer=null
  if(p.wound){
-  if(e.type==='pointerup'&&p.wound>=.26)wind(true,false,p.wound*(idx<3?.5:.89))
+  if(idx===0&&e.type==='pointerup'&&p.wound<.26){
+   const r=parts.wind.rotation,start=r.y,stop=start>=fmReady/2?fmReady:0
+   lock=true
+   animate(105,t=>r.y=start+(stop-start)*t,()=>{lock=false;if(stop!==p.windStart)click('tick')})
+  }
+  else if(e.type==='pointerup'&&p.wound>=.26)wind(true,false,p.wound*(idx<3?.5:.89))
   else parts.wind.rotation.set(0,p.windStart,0)
  }
  if(!p.drag&&e.type==='pointerup'&&p.k&&p.k!=='aim'&&p.k!=='pan')action(p.k)

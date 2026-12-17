@@ -101,7 +101,9 @@ function rebuildGeometry(bytes){
    let verts=new Float32Array(n*3),norm=new Float32Array(n*3),uv=new Float32Array(n*2),indices=new Uint16Array(num)
    for(let j=0;j<n;j++){
     for(let k=0;k<3;k++){verts[3*j+k]=buf.getInt16(off+k*2,true)/160;norm[3*j+k]=buf.getInt8(off+6+k)/127}
-    uv[2*j]=(verts[j*3]+verts[j*3+2])/63;uv[2*j+1]=(verts[j*3+1]+verts[j*3+2]*.13)/63;off+=9
+    if(i===0&&p==="wind"){uv[2*j]=verts[j*3]/55;uv[2*j+1]=verts[j*3+2]/55}
+    else {uv[2*j]=(verts[j*3]+verts[j*3+2])/63;uv[2*j+1]=(verts[j*3+1]+verts[j*3+2]*.13)/63}
+    off+=9
    }
    for(let k=0;k<num;k++,off+=2)indices[k]=buf.getUint16(off,true)
    let geo=new T.BufferGeometry()
@@ -255,6 +257,27 @@ function review(n=shots.length-1){
  let s=shots[n];dialog(label('review')+' · '+(n+1)+' / '+shots.length,'<img src="'+s.url+'" alt="Dadaocheng"><p>'+s.caption+'</p><div id="shots"></div><p><a download="Cabinet-III-'+(n+1)+'.jpg" href="'+s.url+'">'+tr('Save photograph','儲存照片')+'</a></p>')
  shots.forEach((shot,i)=>{let img=new Image();img.src=shot.url;img.alt='#'+(i+1);img.onclick=()=>review(i);$('#shots').append(img)})
 }
+// The FM2 parks against the back. Winding starts at the thumb detent.
+const fmReady=pi/6,fmStop=fmReady+3*pi/4
+function fmAdvance(fire){
+ const r=parts.wind.rotation
+ const pull=()=>{
+  const start=r.y,ms=Math.max(1,390*(fmStop-start)/(fmStop-fmReady))
+  for(let i=1;i<=9;i++){
+   const angle=fmReady+(fmStop-fmReady)*i/9
+   if(angle>start)click('wind',ms*.001*(angle-start)/(fmStop-start))
+  }
+  animate(ms,t=>r.y=start+(fmStop-start)*t,()=>{
+   click('clack')
+   animate(205,t=>r.y=fmReady+(fmStop-fmReady)*(1-t),()=>{
+    lock=false;state.wind=true;click('click');readings();if(fire)shutter()
+   })
+  })
+ }
+ if(r.y>=fmReady)return pull()
+ const start=r.y
+ animate(115,t=>r.y=start+(fmReady-start)*t,()=>{click('tick');pull()})
+}
 function wind(silent=false,fire=false,from=0){
  if(lock)return
  if(state.door||state.slide)return notice(tr('Close the back and remove the dark slide.','關上背蓋並抽出遮光插板。'))
@@ -262,6 +285,7 @@ function wind(silent=false,fire=false,from=0){
  if(state.wind)return notice(tr('Ready for exposure','已過片，可以拍攝。'))
  if(state.count>=(idx>=3?12:36))return notice(tr('End of roll. Open the back to reload.','底片已用完，請打開背蓋換片。'))
  lock=true
+ if(idx===0)return fmAdvance(fire)
  if(!silent)for(let j=0;j<8;j++)click('wind',j*.033)
  let r=parts.wind.rotation,axis=idx>=3?'x':'y'
  animate(460*(1-from),t=>{let u=from+t*(1-from);r[axis]=idx>=3?2*pi*u:-1.89*Math.sin(pi*u)},()=>{r[axis]=0;lock=false;state.wind=true;click('click');readings();if(fire)shutter()})
@@ -317,6 +341,7 @@ function openBack(){
  if(idx===4&&!state.slide&&!state.door){moveSlide(openBack);return}
  let v=!state.door;state.door=v;lock=true;click('clack');click('click',.16)
  let door=parts.door,base=door.userData.home
+ if(idx===0&&v){let a=parts.wind.rotation.y;animate(145,t=>parts.wind.rotation.y=a*(1-t))}
  orient(pi+.19,.21,.97);readings()
  animate(820,t=>{
   let u=v?t:1-t;state.backAmount=u
@@ -383,7 +408,7 @@ function positionMarkers(){
  holder.replaceChildren()
  for(let k of ['release','wind','focus','aperture','speed','finder','door','roll','timer','rewind','iso','lens','preview','multi','hood','slide','frame','lock']){
   let p=parts[k];if(!p)continue
-  let v=p.getWorldPosition(new T.Vector3()).project(cam)
+  let v=(idx===0&&k==='wind'?p.localToWorld(new T.Vector3(22,1.8,-20)):p.getWorldPosition(new T.Vector3())).project(cam)
   let x=(1+v.x)*rect.width/2,y=(1-v.y)*rect.height/2
   if(k==='focus')y-=rect.height*.135*zoom
   if(k==='aperture')x-=rect.height*.14*zoom
@@ -401,10 +426,10 @@ function down(e,k){
  wake();transition=null;$('#hover').hidden=true
  if(lock&&k&&k!=='aim'&&k!=='pan')return
  const el=e.currentTarget;el.setPointerCapture(e.pointerId);active.set(e.pointerId,[e.clientX,e.clientY])
- if(active.size===2){if(pointer?.wound)parts.wind.rotation.set(0,0,0);let [a,b]=[...active.values()];pointer={pinch:Math.hypot(a[0]-b[0],a[1]-b[1]),zoom};return}
+ if(active.size===2){if(pointer?.wound)parts.wind.rotation.set(0,pointer.windStart,0);let [a,b]=[...active.values()];pointer={pinch:Math.hypot(a[0]-b[0],a[1]-b[1]),zoom};return}
  if(active.size!==1)return
  if(e.button===2||e.shiftKey||panning&&el===view)k='pan'
- pointer={id:e.pointerId,x:e.clientX,y:e.clientY,k,s:state[k],yaw,pitch,panX,panY,aimX:state.aimX,aimY:state.aimY,drag:false}
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY,k,s:state[k],windStart:idx===0?parts.wind.rotation.y:0,yaw,pitch,panX,panY,aimX:state.aimX,aimY:state.aimY,drag:false}
 }
 function move(e){
  if(!pointer){
@@ -431,6 +456,12 @@ function move(e){
  else if(['focus','aperture','speed','iso'].includes(k))adjust(k,p.s+d*(k==='focus'?3.5:1/17))
  else if(k==='wind'&&!lock&&!state.wind&&!state.rewound&&!state.slide&&!state.door&&state.count<(idx>=3?12:36)){
   let fraction=Math.min(1,Math.hypot(x,y)/Math.min(125,stage.clientWidth*.24))
+  if(idx===0){
+   const angle=p.windStart+(fmStop-p.windStart)*fraction
+   const ticks=a=>Math.floor(9*Math.max(0,a-fmReady)/(fmStop-fmReady))
+   if(ticks(angle)>ticks(parts.wind.rotation.y))click('wind')
+   p.wound=fraction;parts.wind.rotation.y=angle;draw();return
+  }
   if(Math.floor(fraction*8)!==Math.floor((p.wound||0)*8))click('wind')
   p.wound=fraction
   if(idx<3)parts.wind.rotation.y=-1.89*Math.sin(pi*fraction*.5)
@@ -447,7 +478,7 @@ function up(e){
  pointer=null
  if(p.wound){
   if(e.type==='pointerup'&&p.wound>=.26)wind(true,false,p.wound*(idx<3?.5:.89))
-  else parts.wind.rotation.set(0,0,0)
+  else parts.wind.rotation.set(0,p.windStart,0)
  }
  if(!p.drag&&e.type==='pointerup'&&p.k&&p.k!=='aim'&&p.k!=='pan')action(p.k)
  draw()

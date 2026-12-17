@@ -197,5 +197,6 @@ for j in [-1,1]:
  f(j*41,-41,-39,5,5,C);f(j*41,-44,-39,3,2,B);f(j*41,-45,-39,1.5,1,T)
 refresh()
 sc.frame_set(1)
+exec((out/'fm2_lever.py').read_text())
 b.context.preferences.filepaths.save_version=0
 b.ops.wm.save_as_mainfile(filepath=str(out/'Cameras.blend'),compress=True)

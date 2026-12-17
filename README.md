@@ -49,3 +49,11 @@ The FM2 has a hand-drawn outlined model badge on the viewer’s left, an upright
 - The generated studio/meshes.js is embedded in index.html. After export, run `python3 studio/pack.py` to repack browser changes alone. Three.js r128 is bundled under its [MIT license](studio/LICENSE).
 - Serve the repository on localhost with `python3 -m http.server 8727 --bind 127.0.0.1`. Open /studio/check.html in an English-language browser to run the interactive smoke test. The test advances and reloads each camera, verifies JPEG dimensions and checks the Traditional Chinese mobile layout.
 - The approved [finder study](finder.html) is preserved as an independent entry point. See [FINDER.md](FINDER.md).
+
+### Nikon FM2 film advance
+
+![Installed advance lever](studio/FM2-lever.jpg)
+
+Select Top and drag the curved black grip, click it, or press W. The first pull moves through the 30° stand-off and winds through another 135°. The lever springs back to the stand-off after winding. Opening the back parks it. Drag distance drives the stroke, with assisted completion after a quarter pull.
+
+In Blender, inspect the Nikon FM2 collection under wind. Frames 1, 7, 24 and 34 show the parked, stand-off, extended and returned positions. Isolate the forged shoulder, swept thumb rest and moulded inset to inspect the recessed mounting face. The lever profile is estimated from photographs.

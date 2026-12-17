@@ -242,7 +242,7 @@ def pack():
  graph=b.context.evaluated_depsgraph_get();batches=defaultdict(lambda:({},[]))
  lookup={v:k for k,v in groups.items()}
  for ob in col.objects:
-  if ob.type not in ('MESH','FONT'):continue
+  if ob.hide_render or ob.type not in ('MESH','FONT'):continue
   ev=ob.evaluated_get(graph);me=ev.to_mesh();me.calc_loop_triangles()
   matx=ev.parent.matrix_world.inverted()@ev.matrix_world;N=matx.to_3x3().inverted().transposed()
   vs,ix=batches[(lookup[ob.parent],me.materials[0].name)]

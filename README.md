@@ -3,7 +3,7 @@ You shoot with films too?
 
 ## The Collector’s Cabinet · Vol. III — Film Cameras
 
-![Nikon FM2 rendered in Blender](studio/FM2.png)
+![Nikon FM2 rendered in Blender](studio/FM2-front.jpg)
 
 Download [index.html](index.html) and open the saved file in a current WebGL browser with DecompressionStream support. All five models, the Dadaocheng scene and the renderer are embedded. No installation or network connection is required.
 
@@ -32,6 +32,14 @@ Download [index.html](index.html) and open the saved file in a current WebGL bro
 Use the sliders icon for the controls list and the diamond to locate parts. Drag an empty area to orbit, pinch or scroll to zoom, or use Pan. Keyboard shortcuts include W for advance, Space for shutter, V for the finder, F for film, R to reset the view, M for sound and the arrow keys to change cameras.
 
 These Blender studies simplify dimensions, controls and loading routines. The alternate lenses use a common barrel design with adjusted proportions and framing. Synthesized sounds, approximate exposure and manually drawn depth layers over a single generated still life recreate the experience. The results are illustrative. The optical finder and the exported photograph can differ, especially in waist-level and rangefinder modes.
+
+### Front elevation review
+
+![Canon Pellix QL rendered in Blender](studio/Pellix-front.jpg)
+
+The FM2 has a hand-drawn outlined model badge on the viewer’s left, an upright Nikon prism mark and an offset lens. The Pellix QL carries the model name on the prism and the Canon mark on the shoulder. Both use continuous top covers. The M3 has a plain front with stepped windows. The two waist-level cameras have revised nameplates. Letterforms, control layouts, barrel markings and dimensions remain approximations.
+
+[The supplied scene](studio/Cameras_fixed.blend) is preserved. To repeat the corrections from that source, run `blender -b studio/Cameras_fixed.blend --python-exit-code 1 -P studio/authenticity.py` followed by `sh rebuild.sh`. This overwrites Cameras.blend. On macOS the script uses Times New Roman Bold for the Canon inscription and converts it to mesh. Other systems fall back to Blender's built-in typeface. The saved mesh needs no external font.
 
 ### Blender and development
 

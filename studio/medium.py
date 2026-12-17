@@ -1,0 +1,102 @@
+# Executed in the shared modelling namespace by build.py
+def format6(tlr):
+ w=98 if tlr else 103
+ h=125 if tlr else 96
+ t=h/2
+ box(0,-9,0,w,61,h,D,be=6)
+ box(0,-8,0,w+.8,53,h-7,L,be=5)
+ for j in [-1,1]:
+  box(0,-9,j*(t-1.5),w,59,3,C,be=1)
+  box(j*(w/2-1.2),-10,0,2.6,54,h-10,L,be=1)
+  cyl(j*(w/2+1),6,t-17,6,4,C,axis='x');cyl(j*(w/2+3.2),6,t-17,3,2,D,axis='x')
+  box(j*35,-40,0,2,3,h-5,C)
+  for z in [t-8,8-t]:screw(j*(w/2-6),-40,z,'f')
+ box(0,-40,0,68,4,h-7,C if tlr else E,be=2)
+ box(0,-42,0,65,2,h-11,E,be=.85)
+ box(0,-43,0,61,1.8,h-14,L)
+ # Waist-level hood and folding screen
+ part('finder',(0,-7,t+3));box(0,-7,t+2,72,66,4,T,'finder')
+ box(0,-7,t+4,64,60,1,'Glass','finder')
+ part('hood',(0,-38,t+5));box(0,-7,t+6,72,64,3,D,'hood',1.4)
+ box(0,-7,t+7.5,61,52,1,L,'hood')
+ txt('ROLLEIFLEX' if tlr else 'HASSELBLAD',0,-9,t+8.1,5,I,'hood','t')
+ part('wings',(0,-7,t+5))
+ for i in [-1,1]:box(i*32,-7,t+25,1.6,59,40,E,'wings')
+ box(0,22,t+25,63,2,40,D,'wings');box(0,23,t+23,44,1,32,L,'wings')
+ groups['wings'].scale.z=.005
+ part('wind',(-w/2-5,-2,3))
+ cyl(-w/2-3,-2,3,22,6,C,'wind','x',teeth=86)
+ cyl(-w/2-6,-2,3,20,2,D,'wind','x')
+ cyl(-w/2-8,-2,3,13,3,L,'wind','x')
+ box(-w/2-10,-2,-10,4,7,35,C,'wind',1.9)
+ cyl(-w/2-14,-2,-25,4,12,E,'wind','x',teeth=28)
+ cyl(-w/2-12,-2,3,5,1.5,T,'wind','x')
+ part('release',(-37,-44,-34))
+ f(-37,-43,-34,7,7,C);f(-37,-49,-34,5,7,E,'release');f(-37,-53,-34,2,.5,C,'release')
+ part('lock',(-37,-43,-34))
+ box(-41,-46,-29,3,3,13,C,'lock',1,(0,-.62,0))
+ part('iso',(w/2+5,0,0))
+ if tlr:
+  part('focusWheel',(w/2+7,0,0))
+  cyl(51,0,0,22,6,C,axis='x')
+  cyl(57,0,0,20,10,G,'focusWheel','x',teeth=88)
+  cyl(62,0,0,18,2,C,'focusWheel','x')
+  for j in range(14):
+   a=j*2*pi/14
+   txt(str(j+1),63.2,15*sin(a),15*cos(a),2.7,B,'focusWheel','x',-a)
+  cyl(64,0,0,12,3,D,'iso','x',teeth=48)
+  txt('ASA',65.6,0,0,4,I,'iso','x')
+  for i in [-1,1]:
+   f(i*39,-43,28,8,6,T);f(i*39,-47,28,6,3,B)
+  f(0,-49,23,23,12,C);f(0,-56,23,21,5,E,teeth=80);f(0,-59,23,20,3,D)
+  f(0,-61,23,16,2,C);f(0,-63,23,15,3,B);f(0,-65,23,12,2,'Glass');f(0,-66.2,23,9,.6,'Violet')
+  f(0,-66.65,23,8.7,.5,'Glass');f(0,-67,23,6,.5,B)
+  f(-3,-67.6,27,1.45,.28,T);f(-1,-67.6,28,1,.28,'Glass')
+  for j,ch in enumerate('HEIDOSMAT'):
+   a=(j-4)*.17;txt(ch,18*sin(a),-60.6,23+18*cos(a),2.7,I,ang=-a)
+  box(0,-45,53,70,7,14,C);box(0,-49,53,67,2,12,E)
+  txt('ROLLEIFLEX',0,-50.1,53,8,I,bold=True)
+  for i,p in [(-1,'speed'),(1,'apWheel')]:
+   part(p,(24*i,-50,0));f(i*24,-50,0,9,11,C,p,teeth=50);f(i*24,-56,0,7,2,D,p)
+   txt('T' if i==-1 else 'ƒ',24*i,-57.1,0,6,I,p)
+  part('timer',(36,-46,-20));f(36,-46,-20,6,6,C,'timer');box(36,-50,-14,4,3,14,E,'timer')
+  part('door',(0,36,-61));box(0,35,0,96,6,124,C,'door',2.4);box(0,39,0,91,3,115,L,'door')
+  box(0,30,0,64,5,75,D,'door')
+  txt('ROLLEIFLEX',0,40.65,40,6,I,'door','b')
+  for j in range(8):box(0,40.6,21-j*6,55,.25,.33,T,'door',0)
+  for i in [-1,1]:box(46*i,26,0,6,16,119,D)
+  part('latch',(0,41,57));box(0,41,57,18,6,5,T,'latch')
+  part('roll',(0,25,46));cyl(0,25,46,9,67,'Amber','roll','x')
+  for i in [-1,1]:cyl(33*i,25,46,10,3,B,'roll','x')
+  part('strip',(0,31,0),'roll');box(0,31,0,61,.5,85,'Film','strip')
+  cyl(0,26,-45,10,67,D,axis='x')
+ else:
+  part('lens',(39,-42,-30));f(39,-42,-30,5,6,C,'lens');f(39,-46,-30,2,2,R,'lens')
+  part('preview',(37,-44,25));box(37,-44,25,5,7,14,C,'preview')
+  part('speed',(0,-57,0));f(0,-57,0,36.6,6,E,'speed',teeth=128,inner=33)
+  for j in range(10):
+   a=j*pi/5
+   txt(speeds[j],35.1*sin(a),-60.1,35.1*cos(a),2.4,'Amber','speed','f',-a)
+  box(0,-43,43,68,5,10,E);txt('HASSELBLAD',0,-45.66,43,6,I,bold=True)
+  box(52,-7,0,2,46,78,G)
+  txt('500C/M',53.12,-5,29,5,I,'body','x')
+  cyl(54,0,0,15,5,C,'iso','x',teeth=60);cyl(57,0,0,12,2,D,'iso','x');txt('ISO',58.1,0,0,5,I,'iso','x')
+  part('door',(0,44,0))
+  box(0,43,0,99,45,94,S,'door',7);box(0,45,0,100,39,87,L,'door',5)
+  box(0,65,0,85,3,79,L,'door')
+  box(0,67,0,42,3,42,C,'door');box(0,69,0,39,2,39,D,'door')
+  txt('A12',0,70.1,6,9,I,'door','b');txt('6 × 6',0,70.1,-7,5,I,'door','b')
+  box(0,21,0,65,2,65,B);part('slide',(0,23,0))
+  box(0,23,0,100,1.25,78,T,'slide');box(52,23,0,6,4,81,C,'slide')
+  part('latch',(0,39,48),'door');box(0,39,48,24,10,4,C,'latch')
+  part('roll',(0,45,0),'door');cyl(51,45,0,16,6,C,'roll','x',teeth=72);box(55,45,0,4,7,25,E,'roll')
+  box(0,19,0,85,2,87,B,'door')
+  for i in [-1,1]:
+   cyl(0,16,i*32,7,65,'Amber','roll','x')
+   for a in [-1,1]:
+    cyl(a*32,16,i*32,7.4,2.7,D,'roll','x')
+    cyl(a*28,16,i*32,7.2,1.5,R,'roll','x')
+    f(a*38,17,i*36,1.5,3,T,'door')
+   box(i*34,16,0,1.7,3,46,T,'door')
+  txt('A12    6 x 6',0,22.2,0,6,T,'body','b')
+  part('strip',(0,15,0),'roll');box(0,15,0,60,1,58,'Film','strip')

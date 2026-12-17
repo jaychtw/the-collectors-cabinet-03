@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><title>Cabinet III integration checks</title>
+<style>body{margin:0;background:#1a1c1b;color:white;font:14px system-ui}#status{padding:8px}iframe{border:0;width:100%;height:calc(100vh - 80px)}</style>
+<div id="status">Loading all five cameras…</div><iframe src="../index.html"></iframe>
+<script>
+const host=document.querySelector('iframe'),out=document.querySelector('#status')
+const wait=t=>new Promise(r=>setTimeout(r,t))
+function assert(ok,why){if(!ok)throw Error(why)}
+async function until(fn,why){for(let t=0;t<150;t++){if(fn())return;await wait(100)}throw Error(why)}
+host.onload=async()=>{
+ try{
+ let d=host.contentDocument,q=s=>d.querySelector(s),all=s=>[...d.querySelectorAll(s)]
+ await until(()=>all('nav button').length===5,'Missing cameras')
+ const press=s=>{assert(q(s),s);q(s).click()},title=k=>q('h1').textContent
+ const key=k=>host.contentWindow.dispatchEvent(new KeyboardEvent('keydown',{key:k}))
+ const action=k=>{press('[title=Controls]');let a=all('#choices button').find(e=>e.textContent===k);assert(a,k+' missing');a.click()}
+ const choose=k=>{let a=all('#choices button').find(e=>e.textContent===k);assert(a,k+' missing');a.click()}
+ const back=async()=>{press('#film');await until(()=>q('#film').textContent.includes('Close back'),'open film');await wait(1150)}
+ const test=async i=>{
+  all('nav button')[i].click();await wait(180)
+  let name=title();assert(name===all('nav button')[i].title,'Selection locked')
+  out.textContent+=name+' · '
+  press('#release');assert(q('#notice').textContent.includes('Advance'),'film advance guard')
+  press('#wind');await until(()=>q('#wind').textContent.includes('Ready'),'wind')
+  press('#look');await wait(580)
+  assert(!q('#finder').hidden,'finder')
+  press('#live');key('m');key('m')
+  if(i!==3){press('#lensPick');all('#choices button')[1].click();await wait(1100);assert(q('#lensPick').textContent.includes(i===4?'50':i===2?'90':'35'),'lens')}
+  all('.readouts button')[0].click();choose('1.5 m')
+  all('.readouts button')[1].click();choose('ƒ/5.6')
+  assert(q('.readouts').textContent.includes('1.5 m'),'focus')
+  press('#release');await until(()=>q('#review').textContent.includes(String(i+1)),'exposure')
+  await wait(550);press('#review');await q('dialog img').decode()
+  assert(q('dialog img').naturalWidth===(i>=3?1024:1536),'JPEG format')
+  assert(q('dialog p').textContent.includes('ƒ/5.6'),'aperture')
+  press('#dismiss');press('#exit')
+  await back();action('Reload film')
+  await until(()=>q('#film').textContent.includes('00 /'),'reload')
+  await wait(1420);assert(!q('#wind').textContent.includes('Ready'),'winding reset')
+  press('#wind');await until(()=>q('#wind').textContent.includes('Ready'),'post reload wind')
+  out.textContent+='✓   '
+ }
+ out.textContent=''
+ for(let i=0;i<5;i++)await test(i)
+ press('#assist');press('#release');await until(()=>q('#review').textContent.includes('6')&&q('#wind').textContent.includes('Ready'),'auto wind')
+ host.style.width='390px';host.style.height='844px';press('#lang');await wait(400)
+ assert(d.body.scrollWidth<=390&&q('#release').textContent.includes('快門'),'phone layout')
+ out.textContent+='PASS · Assisted advance · 390px · 繁體中文'
+ }catch(e){out.textContent+=' FAILED '+e.message}
+}
+</script>
